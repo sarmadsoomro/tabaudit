@@ -10,14 +10,15 @@ abstract: >-
   will later be tested on, instead of on the training rows alone) by
   building a matched leakage-free/leaky pair of pipelines from the same
   specification, evaluating both under paired cross-validation, and
-  testing the resulting difference with a plain significance test and a
-  Nadeau-Bengio-corrected TOST equivalence test.
+  testing the resulting difference with the Nadeau-Bengio corrected
+  resampled t-test and a TOST equivalence test that uses the same
+  corrected standard error.
 type: software
-version: 0.1.0
-date-released: "2026-08-29"
+version: 0.2.0
+date-released: "[DATE]"
 license: MIT
 repository-code: "https://github.com/sarmadsoomro/tabaudit"
-# Zenodo DOI to be added before publication.
+doi: "10.5281/zenodo.22171712"
 authors:
   - family-names: Hakim
     given-names: Mahrukh
@@ -35,5 +36,5 @@ preferred-citation:
     - family-names: Soomro
       given-names: Sarmad
       orcid: "https://orcid.org/0000-0001-6677-1332"
-  journal: "Data Mining and Knowledge Discovery"
   year: 2026
+  notes: "Manuscript under review"

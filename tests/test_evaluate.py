@@ -1,3 +1,5 @@
+"""Tests of the paired CV evaluation helpers in ``tabaudit.evaluate``."""
+
 import numpy as np
 import pandas as pd
 

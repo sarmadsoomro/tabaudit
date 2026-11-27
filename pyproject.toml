@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tabaudit"
-version = "0.1.0"
+version = "0.2.0"
 description = "A leakage-audit protocol for tabular regression: matched leaky/clean preprocessing arms, paired cross-validation, and a Nadeau-Bengio-corrected TOST equivalence test."
 readme = "README.md"
 license = { text = "MIT" }
@@ -29,7 +29,7 @@ classifiers = [
 [project.optional-dependencies]
 test = ["pytest>=7", "statsmodels>=0.14"]
 
-# [project.urls]
+[project.urls]
 Repository = "https://github.com/sarmadsoomro/tabaudit"
 
 [tool.setuptools.packages.find]

@@ -21,7 +21,9 @@ Three mechanisms:
   scores ``fit_idx`` only.
 
 A caller may also pass a custom callable as ``mechanism`` instead of one of
-the three names above — see ``build_arms``.
+the three names above — see ``build_arms``. Target encoding replaces a
+category with the mean target of the fit rows (Micci-Barreca 2001, without
+smoothing). Reads and writes nothing.
 """
 
 import numpy as np
@@ -66,9 +68,8 @@ def _group_aggregate_builder(df, target, group_col, agg_col):
     ``build_fold(fit_idx, apply_idx) -> X``: a derived feature (mean of
     ``agg_col`` within each ``group_col`` level, computed from ``fit_idx``
     rows only) appended to the original numeric columns. No
-    encoding/imputation/scaling — this arm isolates the aggregate-leakage
-    mechanism alone, mirroring ``code/leakage_arms.py::
-    run_derived_variable_arm``."""
+    encoding/imputation/scaling, so this arm isolates the aggregate-leakage
+    mechanism alone."""
     feat_name = f"{group_col}_avg_{agg_col}"
     X_raw_all = df.drop(columns=[target])
 
@@ -110,26 +111,36 @@ _BUILDER_FACTORIES = {
 
 
 def build_arms(df, target, mechanism, **kwargs):
-    """Build a per-fold, matched-mechanism feature-matrix builder.
+    """Build a per-fold feature-matrix builder for one leakage mechanism.
 
-    Args:
-        df: Source dataframe, including ``target``.
-        target: Name of the target column.
-        mechanism: One of ``tabaudit.arms.MECHANISMS``, OR a callable
-            ``(df, target, **kwargs) -> build_fold`` implementing a custom
-            leakage mechanism with the same per-fold-builder contract.
-        **kwargs: Forwarded to the mechanism-specific factory — see
-            ``_target_encoding_knn_builder`` (needs ``enc_cols``),
-            ``_group_aggregate_builder`` (needs ``group_col``, ``agg_col``),
-            ``_feature_selection_builder`` (needs ``k``).
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Source data, including ``target``.
+    target : str
+        Name of the target column.
+    mechanism : str or callable
+        One of ``tabaudit.arms.MECHANISMS``, or a callable
+        ``(df, target, **kwargs) -> build_fold`` implementing a custom
+        mechanism with the same per-fold-builder contract.
+    **kwargs
+        Forwarded to the mechanism's factory: ``enc_cols`` (and optionally
+        ``knn_k``) for ``target_encoding_knn``; ``group_col`` and ``agg_col``
+        for ``group_aggregate``; ``k`` for ``feature_selection``.
 
-    Returns:
-        ``build_fold(fit_idx, apply_idx) -> X`` — a callable that fits the
-        mechanism's transform on ``df.iloc[fit_idx]`` and returns the
-        transformed feature matrix for ``df.iloc[apply_idx]``. A caller
-        builds the "clean" arm of one CV fold with ``fit_idx`` = that
-        fold's training row positions, and the "leaky" arm with
-        ``fit_idx`` = every row position — see ``tabaudit.evaluate``.
+    Returns
+    -------
+    callable
+        ``build_fold(fit_idx, apply_idx) -> X``: fits the mechanism's
+        transform on ``df.iloc[fit_idx]`` and returns the transformed feature
+        matrix for ``df.iloc[apply_idx]``. The clean arm of a CV fold uses
+        ``fit_idx`` = that fold's training positions; the leaky arm uses
+        every position (see ``tabaudit.evaluate``).
+
+    Raises
+    ------
+    ValueError
+        If ``mechanism`` is neither a known name nor callable.
     """
     if callable(mechanism):
         factory = mechanism

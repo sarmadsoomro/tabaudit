@@ -21,13 +21,18 @@ def main():
     print(f"Bike_Sharing_Demand: {len(df)} rows, target={target!r}, "
           f"enc_cols={enc_cols}, group_col={group_col!r}, agg_col={agg_col!r}\n")
 
+    # significance="uncorrected" reproduces the illustrative p column of the
+    # worked example in the accompanying paper's supplementary material; the
+    # package default is the corrected test (Nadeau & Bengio 2003).
     results = {}
     results["target_encoding_knn"] = run_audit(
-        df, target, "target_encoding_knn", enc_cols=enc_cols)
+        df, target, "target_encoding_knn", enc_cols=enc_cols, significance="uncorrected")
     results["group_aggregate"] = run_audit(
-        df, target, "group_aggregate", group_col=group_col, agg_col=agg_col)
+        df, target, "group_aggregate", group_col=group_col, agg_col=agg_col,
+        significance="uncorrected")
     results["feature_selection"] = run_audit(
-        df, target, "feature_selection", k=8)
+        df, target, "feature_selection", k=8,
+        significance="uncorrected")
 
     print(f"{'mechanism':<22}{'delta':>10}{'p (sig.)':>10}{'p_tost':>10}{'equivalent?':>13}")
     for mechanism, r in results.items():

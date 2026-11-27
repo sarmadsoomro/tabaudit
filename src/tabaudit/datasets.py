@@ -3,7 +3,8 @@
 ``load_bike_sharing`` needs network access (fetches from OpenML) — it is
 the non-housing worked demonstration (``examples/bike_sharing.py``), not
 used by the test suite. ``make_synthetic_leakage_frame`` needs no network
-and is used by the test suite instead.
+and is used by the test suite instead. Nothing is written to disk except
+scikit-learn's own OpenML cache.
 """
 
 import numpy as np
@@ -18,12 +19,15 @@ def load_bike_sharing():
     grouping column — unlike an all-numeric regression dataset, it
     exercises the ``target_encoding_knn`` and ``group_aggregate`` arms.
 
-    Returns:
-        (df, target, enc_cols, group_col, agg_col) — a dataframe and the
-        column names ``run_audit`` needs for each of this package's three
-        mechanisms.
+    Returns
+    -------
+    tuple
+        (df, target, enc_cols, group_col, agg_col): the data frame and the
+        column names ``run_audit`` needs for each of the three mechanisms.
 
-    Raises:
+    Raises
+    ------
+    Exception
         Whatever ``sklearn.datasets.fetch_openml`` raises on network
         failure.
     """
@@ -63,23 +67,27 @@ def load_bike_sharing():
 
 
 def make_synthetic_leakage_frame(n=500, n_groups=10, seed=0, leak_strength=0.0):
-    """A small synthetic tabular-regression frame with a categorical
-    column and a group structure, for offline tests and the ``_demo()``
-    self-checks in this package's other modules.
+    """Small synthetic regression frame with a categorical column and a group structure.
 
-    Args:
-        n: Row count.
-        n_groups: Distinct categories in the ``cat`` column.
-        seed: RNG seed.
-        leak_strength: If > 0, mixes a small amount of the target itself
-            into a numeric feature — useful for a test that wants a
-            *guaranteed* detectable leak rather than this arm's usual
-            small, mechanism-specific effect.
+    Used by the offline tests and the ``_demo()`` self-checks.
 
-    Returns:
-        DataFrame with columns ``cat`` (categorical), ``num_a``, ``num_b``
-        (numeric), ``age`` (numeric, for the group-aggregate arm),
-        ``price`` (target).
+    Parameters
+    ----------
+    n : int, optional
+        Row count (default 500).
+    n_groups : int, optional
+        Distinct categories in the ``cat`` column (default 10).
+    seed : int, optional
+        RNG seed (default 0).
+    leak_strength : float, optional
+        If > 0, mixes the target into ``num_a``, for a test that needs a
+        guaranteed detectable leak (default 0.0).
+
+    Returns
+    -------
+    pandas.DataFrame
+        Columns ``cat`` (categorical), ``num_a``, ``num_b`` (numeric),
+        ``age`` (numeric, for the group-aggregate arm) and ``price`` (target).
     """
     rng = np.random.default_rng(seed)
     group = rng.integers(0, n_groups, size=n)

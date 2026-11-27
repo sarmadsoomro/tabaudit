@@ -6,7 +6,8 @@ primitives: given feature matrices that are already fully built, CV them.
 ``paired_cv_scores_matched`` builds the matrices fold-wise from a raw
 dataframe via ``tabaudit.arms.build_arms``, calling the per-fold builder
 once per fold with that fold's own training rows as the clean arm's fit
-set — see ``tabaudit.arms`` for the builder contract.
+set — see ``tabaudit.arms`` for the builder contract. Reads and writes
+nothing.
 """
 
 import numpy as np
@@ -29,15 +30,24 @@ DEFAULT_ESTIMATORS = {
 def paired_cv_scores(X, y, n_splits=10, seed=42, estimator_factory=None):
     """Per-fold R^2 scores for one already-built (X, y) under k-fold CV.
 
-    Args:
-        X, y: Feature matrix and target array.
-        n_splits: Number of CV folds (default 10, matching this paper).
-        seed: KFold shuffling seed.
-        estimator_factory: Callable ``seed -> unfitted sklearn regressor``.
-            Defaults to Gradient Boosting (see ``DEFAULT_ESTIMATORS``).
+    Parameters
+    ----------
+    X : numpy.ndarray
+        Feature matrix.
+    y : numpy.ndarray
+        Target array.
+    n_splits : int, optional
+        Number of CV folds (default 10).
+    seed : int, optional
+        KFold shuffling seed and estimator seed (default 42).
+    estimator_factory : callable, optional
+        ``seed -> unfitted scikit-learn regressor``; default Gradient
+        Boosting (see ``DEFAULT_ESTIMATORS``).
 
-    Returns:
-        List of per-fold R^2 scores, one per fold, in fold order.
+    Returns
+    -------
+    list of float
+        Per-fold R^2, in fold order.
     """
     if estimator_factory is None:
         estimator_factory = DEFAULT_ESTIMATORS["GB"]
@@ -52,18 +62,30 @@ def paired_cv_scores(X, y, n_splits=10, seed=42, estimator_factory=None):
 
 def paired_cv_scores_both_arms(X_clean, X_leaky, y, n_splits=10, seed=42,
                                 estimator_factory=None):
-    """Per-fold R^2 for two already-built matrices under the *same* fold
-    assignment — the pairing a paired test requires. ``X_clean``/
-    ``X_leaky``/``y`` must share row order and length.
+    """Per-fold R^2 for two already-built matrices under the same fold assignment.
 
-    This is the low-level primitive for a caller who has already built
-    both arms some other way. If the arms need building from a raw
-    dataframe via one of ``tabaudit.arms``'s mechanisms, use
-    ``paired_cv_scores_matched`` instead.
+    The shared folds are the pairing a paired test requires. To build the
+    arms from a raw data frame with one of the ``tabaudit.arms``
+    mechanisms, use ``paired_cv_scores_matched`` instead.
 
-    Returns:
-        (cv_clean, cv_leaky) — two same-length lists of per-fold R^2,
-        fold-for-fold comparable.
+    Parameters
+    ----------
+    X_clean, X_leaky : numpy.ndarray
+        Feature matrices of the two arms, same row order and length.
+    y : numpy.ndarray
+        Target array.
+    n_splits, seed, estimator_factory
+        As ``paired_cv_scores``.
+
+    Returns
+    -------
+    tuple of list of float
+        (cv_clean, cv_leaky), fold-for-fold comparable.
+
+    Raises
+    ------
+    ValueError
+        If the three inputs differ in length.
     """
     if len(X_clean) != len(X_leaky) or len(X_clean) != len(y):
         raise ValueError("X_clean, X_leaky, and y must be the same length (paired rows)")
@@ -84,23 +106,29 @@ def paired_cv_scores_both_arms(X_clean, X_leaky, y, n_splits=10, seed=42,
 
 def paired_cv_scores_matched(df, target, mechanism, n_splits=10, seed=42,
                               estimator_factory=None, **arm_kwargs):
-    """Per-fold R^2 for the clean (fold-wise-refit) and leaky (full-data-
-    fit) arms of one leakage mechanism, built directly from a raw
-    dataframe.
+    """Per-fold R^2 of the clean and leaky arms of one mechanism, built from a raw data frame.
 
-    Args:
-        df: Source dataframe, including ``target``.
-        target: Name of the target column.
-        mechanism: One of ``tabaudit.arms.MECHANISMS``, or a custom
-            callable — see ``tabaudit.arms.build_arms``.
-        n_splits, seed: CV folds and KFold shuffle seed.
-        estimator_factory: Callable ``seed -> unfitted sklearn regressor``.
-            Defaults to Gradient Boosting.
-        **arm_kwargs: Forwarded to ``tabaudit.arms.build_arms``.
+    The clean arm refits the transform on each fold's training rows; the
+    leaky arm fits it once on all rows.
 
-    Returns:
-        (cv_clean, cv_leaky) — two same-length lists of per-fold R^2,
-        fold-for-fold comparable.
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Source data, including ``target``.
+    target : str
+        Name of the target column.
+    mechanism : str or callable
+        One of ``tabaudit.arms.MECHANISMS`` or a custom builder factory
+        (see ``tabaudit.arms.build_arms``).
+    n_splits, seed, estimator_factory
+        As ``paired_cv_scores``.
+    **arm_kwargs
+        Forwarded to ``tabaudit.arms.build_arms``.
+
+    Returns
+    -------
+    tuple of list of float
+        (cv_clean, cv_leaky), fold-for-fold comparable.
     """
     build_fold = _arms.build_arms(df, target, mechanism, **arm_kwargs)
     y = df[target].values.astype(float)

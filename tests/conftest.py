@@ -1,3 +1,10 @@
+"""Shared pytest fixtures: a synthetic frame and, when available, the paper's per-fold scores.
+
+The per-fold scores are read from the accompanying paper's analysis archive,
+expected at ``../code/outputs/checkpoint_results.csv`` relative to this
+repository. Tests that need them are skipped when the file is absent.
+"""
+
 import ast
 from pathlib import Path
 
@@ -19,9 +26,11 @@ def synthetic_frame():
 
 @pytest.fixture(scope="session")
 def paper_checkpoint():
-    """The accompanying paper's published fold arrays. Skipped if the
-    paper's checkpoint isn't present, so this test suite runs in
-    isolation from a standalone checkout."""
+    """Per-fold CV scores of the accompanying paper's three datasets.
+
+    Skipped when the file is not present, so the suite runs from a
+    standalone checkout.
+    """
     if not CHECKPOINT_PATH.exists():
         pytest.skip(f"paper checkpoint not found at {CHECKPOINT_PATH}")
     df = pd.read_csv(CHECKPOINT_PATH)

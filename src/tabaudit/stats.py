@@ -1,7 +1,14 @@
 """Paired significance and equivalence tests for CV-fold score arrays.
 
-Values are returned at full precision — round at the display layer, not
-here.
+``nadeau_bengio_ttest`` is the corrected resampled t-test of Nadeau & Bengio
+(2003): the variance of the mean fold difference is multiplied by
+(1/k + n_test/n_train) to account for training sets shared between folds,
+with k - 1 degrees of freedom (Bouckaert & Frank 2004).
+``equivalence_test_tost`` is the two one-sided tests procedure
+(Schuirmann 1987; Lakens 2017) with the same corrected standard error.
+
+Values are returned at full precision; round at the display layer. Reads and
+writes nothing.
 """
 
 import numpy as np
@@ -9,19 +16,25 @@ from scipy import stats
 
 
 def nadeau_bengio_ttest(scores1, scores2, n_train, n_test):
-    """Nadeau-Bengio corrected paired t-test.
+    """Corrected resampled paired t-test (Nadeau & Bengio 2003).
 
     Accounts for the correlation between folds that share training rows
     when comparing cross-validation results.
 
-    Args:
-        scores1: Per-fold scores for model/arm 1.
-        scores2: Per-fold scores for model/arm 2 (same folds, same order).
-        n_train: Per-fold training-set size.
-        n_test:  Per-fold test-set size.
+    Parameters
+    ----------
+    scores1 : array_like
+        Per-fold scores of arm 1.
+    scores2 : array_like
+        Per-fold scores of arm 2, same folds and order.
+    n_train, n_test : int
+        Per-fold training and test set sizes.
 
-    Returns:
-        (t_statistic, p_value), full precision.
+    Returns
+    -------
+    tuple of float
+        (t, two-sided p) with k - 1 degrees of freedom, full precision;
+        (0.0, 1.0) when the corrected variance is zero.
     """
     diff = np.asarray(scores1, dtype=float) - np.asarray(scores2, dtype=float)
     k = len(diff)
@@ -37,28 +50,37 @@ def nadeau_bengio_ttest(scores1, scores2, n_train, n_test):
 
 
 def equivalence_test_tost(diffs, delta, equiv_bound=0.01, n_train=None, n_test=None):
-    """TOST equivalence test on paired fold-wise differences.
+    """TOST equivalence test on paired per-fold differences.
 
-    Two One-Sided Tests (TOST) for practical equivalence.
-    H0_lower: delta <= -equiv_bound
-    H0_upper: delta >= +equiv_bound
+    Two one-sided tests (Schuirmann 1987; Lakens 2017) of
+    H0_lower: delta <= -equiv_bound and H0_upper: delta >= +equiv_bound.
     If both are rejected (p_tost < 0.05), the two arms are equivalent to
-    within ``equiv_bound``.
+    within ``equiv_bound``. The standard error uses the Nadeau & Bengio
+    (2003) correction (same formula as ``nadeau_bengio_ttest``); a plain CV
+    standard error understates the variance because folds share training rows.
 
-    The standard error uses the Nadeau-Bengio correction for correlated CV
-    folds (same formula as ``nadeau_bengio_ttest``) — a plain CV SE
-    understates variance here, since folds share training rows.
+    Parameters
+    ----------
+    diffs : array_like
+        Per-fold differences (arm 2 minus arm 1, same fold order).
+    delta : float
+        Observed mean difference; pass ``np.mean(diffs)``.
+    equiv_bound : float, optional
+        Equivalence bound (default 0.01).
+    n_train, n_test : int
+        Per-fold training and test set sizes.
 
-    Args:
-        diffs:       Per-fold differences (arm 2 minus arm 1, same fold order).
-        delta:       Observed mean difference — pass ``np.mean(diffs)``.
-        equiv_bound: Equivalence bound.
-        n_train:     Per-fold training-set size (required, NB correction).
-        n_test:      Per-fold test-set size (required, NB correction).
+    Returns
+    -------
+    dict
+        ``delta``, ``se``, ``p_lower``, ``p_upper``, ``p_tost`` (full
+        precision) and ``is_equivalent`` (bool). With zero variance the
+        verdict is |delta| < ``equiv_bound``.
 
-    Returns:
-        Dict with delta, se, p_lower, p_upper, p_tost, is_equivalent —
-        all full precision except ``is_equivalent`` (bool).
+    Raises
+    ------
+    ValueError
+        If ``n_train`` or ``n_test`` is missing.
     """
     if n_train is None or n_test is None:
         raise ValueError("n_train and n_test are required for the Nadeau-Bengio correction")
@@ -98,11 +120,19 @@ def equivalence_test_tost(diffs, delta, equiv_bound=0.01, n_train=None, n_test=N
 
 
 def tost_sensitivity_sweep(diffs, delta, bounds=(0.005, 0.01, 0.015), n_train=None, n_test=None):
-    """Run the TOST equivalence test at several bounds, so a reader is not
-    limited to a single pre-specified bound.
+    """Run the TOST equivalence test at several bounds.
 
-    Returns:
-        Dict keyed by bound, each value an ``equivalence_test_tost`` result.
+    Parameters
+    ----------
+    diffs, delta, n_train, n_test
+        As ``equivalence_test_tost``.
+    bounds : tuple of float, optional
+        Equivalence bounds (default (0.005, 0.01, 0.015)).
+
+    Returns
+    -------
+    dict
+        ``equivalence_test_tost`` result keyed by bound.
     """
     return {
         b: equivalence_test_tost(diffs, delta, equiv_bound=b, n_train=n_train, n_test=n_test)

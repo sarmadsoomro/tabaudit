@@ -1,3 +1,5 @@
+"""Tests of the corrected t-test and TOST in ``tabaudit.stats`` against hand computations and scipy."""
+
 import numpy as np
 from scipy import stats as scipy_stats
 

@@ -1,3 +1,5 @@
+"""Tests of the per-fold arm builders in ``tabaudit.arms``: fit-set isolation and output shape."""
+
 import numpy as np
 import pytest
 
@@ -16,7 +18,7 @@ def test_all_mechanisms_registered():
     ("feature_selection", {"k": 2}),
 ])
 def test_clean_and_leaky_folds_are_structurally_parallel(synthetic_frame, mechanism, kwargs):
-    """The invariant the whole audit rests on: for the same fold split,
+    """The invariant the whole comparison rests on: for the same fold split,
     clean and leaky builds must have identical shape and row order — they
     may only differ in which rows the fitted step saw."""
     build_fold = build_arms(synthetic_frame, "price", mechanism, **kwargs)

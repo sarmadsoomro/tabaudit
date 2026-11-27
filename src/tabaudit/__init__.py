@@ -24,7 +24,7 @@ See the README for scope: this package does not claim novelty for the
 *test* layer (TOST equivalence testing and its Nadeau-Bengio correction
 are established methods, already available in statsmodels/pingouin) —
 only for combining matched arm construction, paired CV, and that test
-into one audit call.
+into one call.
 """
 
 from .arms import MECHANISMS, build_arms
@@ -32,7 +32,7 @@ from .audit import audit_leakage, run_audit
 from .evaluate import paired_cv_scores, paired_cv_scores_both_arms, paired_cv_scores_matched
 from .stats import equivalence_test_tost, nadeau_bengio_ttest, tost_sensitivity_sweep
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "run_audit",
