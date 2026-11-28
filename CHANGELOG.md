@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 — [DATE]
+## 0.2.0 — 2026-11-29
 
 ### Changed
 
@@ -24,6 +24,12 @@
 
 - The package metadata now includes the repository URL (`[project.urls]`
   was commented out in 0.1.0).
+- `load_bike_sharing` reads the OpenML data with scikit-learn's bundled
+  `liac-arff` parser. The default parser fails on this dataset with pandas
+  3.1.1 and scikit-learn 1.9.1. The package's dependency requirements are
+  unchanged.
+- The licence is declared with an SPDX expression (building the package now
+  needs `setuptools>=77`).
 - The `audit._demo()` self-check compares the default test with
   `nadeau_bengio_ttest` and the uncorrected option with
   `scipy.stats.ttest_rel`.

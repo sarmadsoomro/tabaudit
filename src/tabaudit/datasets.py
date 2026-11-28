@@ -33,7 +33,10 @@ def load_bike_sharing():
     """
     from sklearn.datasets import fetch_openml
 
-    bunch = fetch_openml(name="Bike_Sharing_Demand", version=2, as_frame=True)
+    # parser="liac-arff": the default pandas-based ARFF parser raises a
+    # TypeError on this dataset with pandas 3.1 (seen with scikit-learn 1.9.1).
+    bunch = fetch_openml(name="Bike_Sharing_Demand", version=2, as_frame=True,
+                         parser="liac-arff")
     df = bunch.frame.copy()
     target = "count"
     if target not in df.columns:

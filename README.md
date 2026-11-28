@@ -101,10 +101,13 @@ network access on first run). Chosen because it has genuine
 high-cardinality categoricals and a real grouping column, so it exercises
 arm construction, not just the testing layer.
 
-Known issue: with pandas 3.1 and scikit-learn 1.9.1, scikit-learn's
-OpenML loader (`fetch_openml`) fails while parsing this dataset
-(`TypeError: expected string or bytes-like object, got 'bool'`). This
-affects the download only, not tabaudit; pandas 3.0.x works.
+The loader reads the dataset with `fetch_openml(..., parser="liac-arff")`,
+the ARFF parser bundled with scikit-learn, because the default pandas-based
+parser fails on this dataset with pandas 3.1.1 and scikit-learn 1.9.1
+(`TypeError: expected string or bytes-like object, got 'bool'`). With this
+loader the example was run on Python 3.11.9 with scikit-learn 1.9.1, once
+with pandas 3.1.1 and once with pandas 3.0.6 (NumPy 2.4.6, SciPy 1.17.1), and
+printed the same results both times. Other versions were not tried.
 
 ## Design notes
 
