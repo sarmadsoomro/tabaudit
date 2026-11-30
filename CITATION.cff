@@ -15,7 +15,7 @@ abstract: >-
   corrected standard error.
 type: software
 version: 0.2.0
-date-released: "2026-11-29"
+date-released: "2026-11-30"
 license: MIT
 repository-code: "https://github.com/sarmadsoomro/tabaudit"
 doi: "10.5281/zenodo.22171712"
